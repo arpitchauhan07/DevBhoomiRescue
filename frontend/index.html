@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DevBhoomiRescue — Land of the Gods | Uttarakhand Tourism & Safe Route Planner</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --primary: #d97706;
+      --primary-dark: #b45309;
+      --accent: #0284c7;
+      --danger: #dc2626;
+      --success: #16a34a;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; color: var(--ink); background: var(--bg); line-height: 1.6; }
+
+    /* Navbar */
+    nav {
+      position: sticky; top: 0; z-index: 1000;
+      background: rgba(15, 23, 42, 0.95); backdrop-filter: blur(8px);
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 0.75rem 2rem; color: #fff; box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+    }
+    .brand { font-weight: 800; font-size: 1.25rem; letter-spacing: 0.5px; color: #fbbf24; }
+    .nav-links { display: flex; gap: 1.25rem; flex-wrap: wrap; }
+    .nav-links a { color: #e2e8f0; text-decoration: none; font-size: 0.92rem; font-weight: 500; transition: color 0.2s; }
+    .nav-links a:hover { color: #fbbf24; }
+
+    /* Hero */
+    .hero {
+      position: relative; overflow: hidden; min-height: 520px;
+      background: linear-gradient(180deg, #1e1b4b 0%, #7c2d12 45%, #ea580c 75%, #fde68a 100%);
+      color: #fff; display: flex; flex-direction: column; justify-content: center; align-items: center;
+      text-align: center; padding: 3rem 1.5rem 2rem;
+    }
+    .hero-svg { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+    .hero-content { position: relative; z-index: 2; max-width: 780px; }
+    .hero h1 { font-size: clamp(2.2rem, 5vw, 3.6rem); font-weight: 800; text-shadow: 0 3px 16px rgba(0,0,0,0.4); margin-bottom: 0.5rem; }
+    .hero p { font-size: 1.1rem; color: #fef3c7; margin-bottom: 1.5rem; text-shadow: 0 1px 6px rgba(0,0,0,0.4); }
+    .btn-row { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; margin-bottom: 2.2rem; }
+    .btn {
+      padding: 0.75rem 1.4rem; border-radius: 8px; border: none; cursor: pointer;
+      font-weight: 600; font-size: 0.95rem; text-decoration: none; display: inline-block; transition: transform 0.15s, background 0.2s;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-outline { background: rgba(255,255,255,0.16); color: #fff; border: 1.5px solid #fff; }
+    .btn-outline:hover { background: rgba(255,255,255,0.28); }
+    .btn-accent { background: var(--accent); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-sm { padding: 0.45rem 0.9rem; font-size: 0.85rem; }
+
+    .counters {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 1rem;
+      width: 100%; max-width: 780px; position: relative; z-index: 2;
+    }
+    .counter-box {
+      background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(4px);
+      padding: 0.9rem; border-radius: 10px; border: 1px solid rgba(255,255,255,0.2);
+    }
+    .counter-num { font-size: 1.6rem; font-weight: 800; color: #fbbf24; }
+    .counter-lbl { font-size: 0.82rem; color: #f1f5f9; }
+
+    @keyframes sway { 0%,100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+    .flag { transform-origin: top center; animation: sway 3s ease-in-out infinite; }
+
+    /* Sections */
+    section { padding: 3.5rem 1.5rem; max-width: 1240px; margin: 0 auto; }
+    .sec-title { font-size: 1.9rem; font-weight: 800; margin-bottom: 0.4rem; color: var(--ink); }
+    .sec-sub { color: var(--muted); margin-bottom: 1.8rem; max-width: 720px; }
+
+    /* Grid cards */
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.25rem; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 1.25rem; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 1.25rem; box-shadow: 0 2px 8px rgba(15,23,42,0.04); display: flex; flex-direction: column; gap: 0.6rem;
+    }
+    .tile { color: #fff; border: none; }
+    .tile h3 { font-size: 1.15rem; }
+    .tile p { font-size: 0.9rem; opacity: 0.95; }
+
+    /* Temple Cards */
+    .temple-img {
+      height: 155px; border-radius: 8px; overflow: hidden; background: linear-gradient(135deg, #0f172a, #334155);
+      display: flex; align-items: center; justify-content: center; color: #fbbf24; font-weight: 700; position: relative;
+    }
+    .temple-img img { width: 100%; height: 100%; object-fit: cover; }
+    .badge { display: inline-block; padding: 0.2rem 0.55rem; border-radius: 999px; font-size: 0.75rem; font-weight: 700; background: #fef3c7; color: #92400e; }
+    .facts-box { display: none; background: #f8fafc; border-left: 3px solid var(--primary); padding: 0.6rem 0.8rem; font-size: 0.86rem; border-radius: 4px; }
+    .facts-box.open { display: block; }
+
+    /* Treks */
+    .filter-bar { display: flex; gap: 0.6rem; margin-bottom: 1.25rem; flex-wrap: wrap; }
+    .filter-btn { padding: 0.45rem 1rem; border-radius: 999px; border: 1px solid var(--border); background: #fff; cursor: pointer; font-weight: 600; }
+    .filter-btn.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .height-bar-wrap { background: #e2e8f0; height: 8px; border-radius: 999px; overflow: hidden; }
+    .height-bar { height: 100%; background: linear-gradient(90deg, #16a34a, #d97706, #dc2626); }
+
+    /* Seasons */
+    .season-tabs { display: flex; gap: 0.5rem; margin-bottom: 1rem; flex-wrap: wrap; }
+    .season-tab { padding: 0.6rem 1.1rem; border-radius: 8px; border: 1px solid var(--border); background: #fff; cursor: pointer; font-weight: 600; }
+    .season-tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .season-panel { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem; }
+
+    /* Planner Layout */
+    #planner { max-width: 1360px; }
+    .planner-grid { display: grid; grid-template-columns: 370px 1fr; gap: 1.25rem; align-items: start; }
+    @media (max-width: 960px) { .planner-grid { grid-template-columns: 1fr; } }
+    .control-stack { display: flex; flex-direction: column; gap: 1rem; }
+    .ctrl-card { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 1rem; }
+    .ctrl-card h3 { font-size: 1rem; margin-bottom: 0.65rem; border-bottom: 1px solid var(--border); padding-bottom: 0.4rem; }
+    .form-row { display: flex; flex-direction: column; gap: 0.25rem; margin-bottom: 0.6rem; font-size: 0.88rem; }
+    select, input[type="text"], input[type="number"] {
+      padding: 0.45rem 0.6rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.88rem; width: 100%;
+    }
+    .slider-row { display: flex; justify-content: space-between; align-items: center; font-size: 0.82rem; margin-bottom: 0.3rem; }
+    .slider-row input { width: 55%; }
+    .stats-mini { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.5rem; font-size: 0.84rem; }
+    .stat-pill { background: #f1f5f9; padding: 0.45rem 0.6rem; border-radius: 6px; }
+    .stat-pill strong { display: block; font-size: 1.05rem; color: var(--ink); }
+
+    /* Map & Results */
+    .map-toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.6rem; flex-wrap: wrap; gap: 0.5rem; }
+    .map-container {
+      background: #fff; border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
+      height: 500px; position: relative;
+    }
+    #svg-map { width: 100%; height: 100%; background: #f8fafc; }
+    #leaflet-map { width: 100%; height: 100%; display: none; }
+    .result-box {
+      margin-top: 1rem; background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 1rem; min-height: 90px;
+    }
+    .req-log {
+      margin-top: 1rem; background: #0f172a; color: #4ade80; font-family: monospace; font-size: 0.8rem;
+      border-radius: 10px; padding: 0.85rem; max-height: 160px; overflow-y: auto;
+    }
+    .alert-item { padding: 0.5rem; border-radius: 6px; background: #fef2f2; border-left: 4px solid var(--danger); margin-bottom: 0.45rem; font-size: 0.84rem; }
+    footer { background: #0f172a; color: #cbd5e1; text-align: center; padding: 2rem 1rem; margin-top: 3rem; font-size: 0.88rem; }
+  </style>
+</head>
+<body>
+
+<nav>
+  <div class="brand">⛰️ DevBhoomiRescue</div>
+  <div class="nav-links">
+    <a href="#home">Home</a>
+    <a href="#uttarakhand">Uttarakhand</a>
+    <a href="#temples">Temples</a>
+    <a href="#treks">Treks</a>
+    <a href="#seasons">Seasons</a>
+    <a href="#planner">Plan a Journey</a>
+  </div>
+</nav>
+
+<!-- 1. HERO -->
+<header id="home" class="hero">
+  <svg class="hero-svg" viewBox="0 0 1440 520" preserveAspectRatio="none">
+    <circle cx="720" cy="240" r="85" fill="#fde047" opacity="0.85" />
+    <!-- Prayer flags -->
+    <g id="prayer-flags">
+      <path d="M0,45 Q720,115 1440,45" stroke="#fff" stroke-width="2" fill="none" opacity="0.7"/>
+      <polygon class="flag" points="140,56 175,59 158,92" fill="#2563eb"/>
+      <polygon class="flag" points="280,68 315,70 298,103" fill="#ffffff"/>
+      <polygon class="flag" points="420,76 455,78 438,110" fill="#dc2626"/>
+      <polygon class="flag" points="560,81 595,82 578,114" fill="#16a34a"/>
+      <polygon class="flag" points="700,82 735,82 718,115" fill="#eab308"/>
+      <polygon class="flag" points="840,81 875,80 858,113" fill="#2563eb"/>
+      <polygon class="flag" points="980,76 1015,74 998,107" fill="#ffffff"/>
+      <polygon class="flag" points="1120,68 1155,65 1138,98" fill="#dc2626"/>
+      <polygon class="flag" points="1260,57 1295,54 1278,87" fill="#16a34a"/>
+    </g>
+    <!-- Layered mountains -->
+    <path id="mtn-back" d="M0,370 L180,220 L380,320 L610,175 L840,310 L1090,190 L1300,295 L1440,235 L1440,520 L0,520 Z" fill="#312e81" opacity="0.65"/>
+    <path id="mtn-mid" d="M0,420 L250,275 L490,370 L760,245 L1030,360 L1280,260 L1440,340 L1440,520 L0,520 Z" fill="#1e293b" opacity="0.85"/>
+    <path id="mtn-front" d="M0,470 L320,365 L650,435 L980,350 L1440,445 L1440,520 L0,520 Z" fill="#0f172a"/>
+  </svg>
+  <div class="hero-content">
+    <h1>Land of the Gods</h1>
+    <p>Tourism, safe mountain route planning, live weather hazards, and emergency hospital routing for Uttarakhand.</p>
+    <div class="btn-row">
+      <a href="#temples" class="btn btn-primary">Explore the Temples</a>
+      <a href="#planner" class="btn btn-outline">Plan a Safe Journey</a>
+    </div>
+  </div>
+  <div class="counters">
+    <div class="counter-box"><div class="counter-num">4</div><div class="counter-lbl">Char Dham Shrines</div></div>
+    <div class="counter-box"><div class="counter-num">13</div><div class="counter-lbl">Districts</div></div>
+    <div class="counter-box"><div class="counter-num">7,816 m</div><div class="counter-lbl">Nanda Devi Peak</div></div>
+    <div class="counter-box"><div class="counter-num">2</div><div class="counter-lbl">Great Rivers (Ganga & Yamuna)</div></div>
+  </div>
+</header>
+
+<!-- 2. UTTARAKHAND -->
+<section id="uttarakhand">
+  <h2 class="sec-title">About Uttarakhand — Devbhoomi</h2>
+  <p class="sec-sub">Nestled between Nepal and Tibet in the Indian Himalayas, Uttarakhand is revered as <strong>Devbhoomi</strong> (Land of the Gods), uniting sacred pilgrimage, alpine wilderness, adventure, and living Himalayan culture.</p>
+  <div class="grid-4">
+    <div class="card tile" style="background: linear-gradient(135deg,#b45309,#f59e0b);">
+      <h3>🛕 Pilgrimage</h3><p>Char Dham (Kedarnath, Badrinath, Gangotri, Yamunotri), Haridwar, and Rishikesh.</p>
+    </div>
+    <div class="card tile" style="background: linear-gradient(135deg,#15803d,#22c55e);">
+      <h3>🌲 Nature</h3><p>Valley of Flowers, Jim Corbett National Park, Nainital, and Auli meadows.</p>
+    </div>
+    <div class="card tile" style="background: linear-gradient(135deg,#0369a1,#38bdf8);">
+      <h3>🧗 Adventure</h3><p>High-altitude treks, white-water rafting in Rishikesh, and winter skiing.</p>
+    </div>
+    <div class="card tile" style="background: linear-gradient(135deg,#7e22ce,#c084fc);">
+      <h3>🎶 Culture</h3><p>Garhwali and Kumaoni folk music, traditional cuisine, and seasonal fairs.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 3. CHAR DHAM TEMPLES -->
+<section id="temples">
+  <h2 class="sec-title">Char Dham Temples</h2>
+  <p class="sec-sub">Explore the four sacred Himalayan shrines and launch a safe route directly in the planner.</p>
+  <div class="grid-4" id="temple-grid"></div>
+  <p style="margin-top:1.25rem; color:var(--muted); font-size:0.92rem;">
+    <strong>Other sacred sites to visit:</strong> Tungnath, Neelkanth Mahadev, Jageshwar, Katarmal Sun Temple, and Har Ki Pauri.
+  </p>
+</section>
+
+<!-- 4. TREKS -->
+<section id="treks">
+  <h2 class="sec-title">Himalayan Trek Guide</h2>
+  <p class="sec-sub">Filter six iconic Uttarakhand treks by difficulty. Heights and seasons are approximate.</p>
+  <div class="filter-bar">
+    <button class="filter-btn active" onclick="filterTreks('All', this)">All</button>
+    <button class="filter-btn" onclick="filterTreks('Easy', this)">Easy</button>
+    <button class="filter-btn" onclick="filterTreks('Moderate', this)">Moderate</button>
+    <button class="filter-btn" onclick="filterTreks('Hard', this)">Hard</button>
+  </div>
+  <div class="grid-3" id="trek-grid"></div>
+</section>
+
+<!-- 5. SEASONS -->
+<section id="seasons">
+  <h2 class="sec-title">Season Guide & Suggested Planner Weights</h2>
+  <p class="sec-sub">Select a season to view safety notes and load our suggested route-weight presets into the planner.</p>
+  <div class="season-tabs" id="season-tabs"></div>
+  <div class="season-panel" id="season-panel"></div>
+</section>
+
+<!-- 6. JOURNEY PLANNER -->
+<section id="planner">
+  <h2 class="sec-title">Live Journey Planner & Mountain Safety Network</h2>
+  <p class="sec-sub">Graph-based safe routing (Dijkstra & A*), BFS + Dijkstra nearest hospitals, live Open-Meteo weather hazards, dynamic road blocking, and priority alerts.</p>
+
+  <div class="planner-grid">
+    <div class="control-stack">
+      <!-- Network Status -->
+      <div class="ctrl-card">
+        <h3>Network Status</h3>
+        <div class="stats-mini" id="stats-box">
+          <div class="stat-pill"><strong id="st-places">28</strong>Places</div>
+          <div class="stat-pill"><strong id="st-roads">30</strong>Roads</div>
+          <div class="stat-pill"><strong id="st-blocked">0</strong>Blocked</div>
+          <div class="stat-pill"><strong id="st-len">1158 km</strong>Total Length</div>
+        </div>
+      </div>
+
+      <!-- 1. Plan a safe route -->
+      <div class="ctrl-card">
+        <h3>1. Plan a Safe Route</h3>
+        <div class="form-row"><label>From</label><select id="sel-from"></select></div>
+        <div class="form-row"><label>To</label><select id="sel-to"></select></div>
+        <div class="form-row">
+          <label>Algorithm</label>
+          <select id="sel-algo">
+            <option value="dijkstra">Dijkstra (Lowest Cost)</option>
+            <option value="astar">A* (Heuristic Guided)</option>
+          </select>
+        </div>
+        <div class="slider-row"><span>Distance (<b id="v-dist">0.30</b>)</span><input type="range" id="w-dist" min="0" max="1" step="0.05" value="0.30" oninput="syncSliders()"></div>
+        <div class="slider-row"><span>Time (<b id="v-time">0.25</b>)</span><input type="range" id="w-time" min="0" max="1" step="0.05" value="0.25" oninput="syncSliders()"></div>
+        <div class="slider-row"><span>Hazard (<b id="v-haz">0.25</b>)</span><input type="range" id="w-haz" min="0" max="1" step="0.05" value="0.25" oninput="syncSliders()"></div>
+        <div class="slider-row"><span>Traffic (<b id="v-traf">0.10</b>)</span><input type="range" id="w-traf" min="0" max="1" step="0.05" value="0.10" oninput="syncSliders()"></div>
+        <div class="slider-row"><span>Accessibility (<b id="v-acc">0.10</b>)</span><input type="range" id="w-acc" min="0" max="1" step="0.05" value="0.10" oninput="syncSliders()"></div>
+        <div style="display:flex; gap:0.5rem; margin-top:0.6rem; flex-wrap:wrap;">
+          <button class="btn btn-primary btn-sm" onclick="runRoute()">Find Route</button>
+          <button class="btn btn-accent btn-sm" onclick="compareAlgos()">Compare Dijkstra vs A*</button>
+        </div>
+      </div>
+
+      <!-- 2. Emergency help -->
+      <div class="ctrl-card">
+        <h3>2. Emergency Help (Nearest Hospitals)</h3>
+        <p style="font-size:0.82rem; color:var(--muted); margin-bottom:0.5rem;">Uses BFS to find nearby hospitals and Dijkstra to rank them by real road cost from the selected "From" place.</p>
+        <button class="btn btn-danger btn-sm" onclick="findHospitals()">Find 2 Nearest Hospitals</button>
+      </div>
+
+      <!-- Live Weather & Location -->
+      <div class="ctrl-card">
+        <h3>Live Weather & My Location</h3>
+        <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+          <button class="btn btn-accent btn-sm" onclick="refreshWeather()">Get Live Weather</button>
+          <button class="btn btn-sm" style="background:#e2e8f0;" onclick="clearWeather()">Clear Weather</button>
+          <button class="btn btn-primary btn-sm" onclick="useMyLocation()">📍 Use My Location</button>
+        </div>
+        <div id="weather-status" style="font-size:0.8rem; color:var(--muted); margin-top:0.5rem;">Weather overlay: Inactive</div>
+      </div>
+
+      <!-- 3. Change road conditions -->
+      <div class="ctrl-card">
+        <h3>3. Change Road Conditions</h3>
+        <div class="form-row"><label>Select Road (or click on map)</label><select id="sel-road" onchange="loadSelectedRoad()"></select></div>
+        <div class="slider-row"><span>Hazard (<b id="rv-haz">0.40</b>)</span><input type="range" id="r-haz" min="0" max="1" step="0.02" value="0.40" oninput="document.getElementById('rv-haz').innerText=parseFloat(this.value).toFixed(2)"></div>
+        <div class="slider-row"><span>Traffic (<b id="rv-traf">0.25</b>)</span><input type="range" id="r-traf" min="0" max="1" step="0.02" value="0.25" oninput="document.getElementById('rv-traf').innerText=parseFloat(this.value).toFixed(2)"></div>
+        <div style="display:flex; gap:0.45rem; flex-wrap:wrap; margin-top:0.5rem;">
+          <button class="btn btn-accent btn-sm" onclick="updateRoad(null)">Save</button>
+          <button class="btn btn-danger btn-sm" onclick="updateRoad(true)">Block Road</button>
+          <button class="btn btn-sm" style="background:#16a34a;color:#fff;" onclick="updateRoad(false)">Unblock</button>
+          <button class="btn btn-sm" style="background:#e2e8f0;" onclick="resetDemo()">Reset Demo</button>
+        </div>
+      </div>
+
+      <!-- 4. Alerts -->
+      <div class="ctrl-card">
+        <h3>4. Alerts (Priority Queue)</h3>
+        <div class="form-row"><select id="alert-place"></select></div>
+        <div class="form-row"><input type="text" id="alert-msg" placeholder="e.g., Landslide near highway..." /></div>
+        <div class="form-row">
+          <select id="alert-sev">
+            <option value="5">Severity 5 — Critical</option>
+            <option value="4">Severity 4 — High</option>
+            <option value="3" selected>Severity 3 — Moderate</option>
+            <option value="2">Severity 2 — Low</option>
+            <option value="1">Severity 1 — Info</option>
+          </select>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="addAlert()">Post Alert</button>
+        <div id="alerts-list" style="margin-top:0.75rem; max-height:170px; overflow-y:auto;"></div>
+      </div>
+    </div>
+
+    <!-- Right side: Map, Result, Request Log -->
+    <div>
+      <div class="map-toolbar">
+        <div>
+          <button class="btn btn-sm btn-primary" id="btn-svg-view" onclick="switchMap('svg')">Simple SVG Map (Offline)</button>
+          <button class="btn btn-sm" style="background:#e2e8f0;" id="btn-osm-view" onclick="switchMap('osm')">Real OpenStreetMap (Leaflet)</button>
+        </div>
+        <div style="font-size:0.8rem; color:var(--muted);">
+          🟢 Low Hazard &nbsp; 🟡 Medium &nbsp; 🔴 High &nbsp; ✖ Blocked &nbsp; 🔵 Route
+        </div>
+      </div>
+      <div class="map-container">
+        <svg id="svg-map" viewBox="0 0 800 520"></svg>
+        <div id="leaflet-map"></div>
+      </div>
+      <div class="result-box" id="result-box">
+        <strong>Ready.</strong> Choose a starting place and destination, then click <em>Find Route</em> or <em>Compare Dijkstra vs A*</em>.
+      </div>
+      <div class="req-log" id="req-log">
+        <div>[API Request Log — Live Backend Connection]</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <p><strong>DevBhoomiRescue</strong> — BCA [AI&DS] Project IDS-III-2026-T206 | Team Jarvis (Vaibhav Dabral, Pratibha Bisht, Sameer Khan)</p>
+  <p style="margin-top:0.4rem; opacity:0.8;">Map data © OpenStreetMap contributors (Leaflet) | Weather by Open-Meteo | Please check official weather, permits, and road status before travel.</p>
+</footer>
+
+<script>
+const TEMPLES = [
+  { id: "kedarnath", name: "Kedarnath", god: "Lord Shiva", height: "3,583 m",
+    img: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/56/Kedarnath_Temple_in_Rainy_season.jpg/640px-Kedarnath_Temple_in_Rainy_season.jpg",
+    desc: "Sacred Jyotirlinga nestled near the Chorabari Glacier.",
+    facts: "One of the twelve Jyotirlingas. About 16 km trek from Gaurikund. Winter home of the deity: Ukhimath." },
+  { id: "badrinath", name: "Badrinath", god: "Lord Vishnu", height: "3,133 m",
+    img: "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3e/Badrinath_temple_DSCN9998.jpg/640px-Badrinath_temple_DSCN9998.jpg",
+    desc: "Located on the Alaknanda river between Nar and Narayan ranges.",
+    facts: "Winter home: Joshimath. Mana village, the first Indian village on the border, is about 3 km away." },
+  { id: "gangotri", name: "Gangotri", god: "Goddess Ganga", height: "3,100 m",
+    img: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a2/Gangotri_temple.jpg/640px-Gangotri_temple.jpg",
+    desc: "Origin shrine of the sacred River Ganga inside Gangotri National Park.",
+    facts: "Gaumukh glacier, the source, is about 18 km upstream and needs a permit. Winter home: Mukhba." },
+  { id: "yamunotri", name: "Yamunotri", god: "Goddess Yamuna", height: "3,293 m",
+    img: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e5/Yamunotri_temple_and_ashram.jpg/640px-Yamunotri_temple_and_ashram.jpg",
+    desc: "Westernmost Char Dham shrine famous for thermal springs.",
+    facts: "About 6 km trek from Janki Chatti. Hot spring at Surya Kund where pilgrims boil rice as prasad. Winter home: Kharsali." }
+];
+
+const TREKS = [
+  { name: "Nag Tibba", level: "Easy", height: 3022, time: "2 days", season: "Oct – Mar", base: "Pantwari" },
+  { name: "Chopta – Chandrashila", level: "Easy", height: 4000, time: "2–3 days", season: "Mar–Jun, Sep–Nov", base: "Chopta" },
+  { name: "Kedarkantha", level: "Moderate", height: 3800, time: "4–5 days", season: "Dec – Apr", base: "Sankri" },
+  { name: "Valley of Flowers", level: "Moderate", height: 3650, time: "4–5 days", season: "Jul – Aug", base: "Govindghat" },
+  { name: "Hemkund Sahib", level: "Hard", height: 4330, time: "1 day from Ghangaria", season: "Jul – Sep", base: "Ghangaria" },
+  { name: "Roopkund", level: "Hard", height: 5030, time: "7–9 days", season: "May–Jun, Sep–Oct", base: "Lohajung" }
+];
+
+const SEASONS = [
+  { name: "Summer", months: "Apr – Jun", expect: "Char Dham gates open, busiest pilgrimage time.", safety: "Long queues and slow highway traffic.", weights: {distance:0.25, time:0.20, hazard:0.20, traffic:0.25, accessibility:0.10} },
+  { name: "Monsoon", months: "Jul – Sep", expect: "Lush green valleys, Valley of Flowers blooms.", safety: "Landslides and sudden road closures are most common.", weights: {distance:0.15, time:0.15, hazard:0.50, traffic:0.10, accessibility:0.10} },
+  { name: "Autumn", months: "Oct – Nov", expect: "Crystal clear views; high temples close near Diwali.", safety: "Cold nights at high altitude.", weights: {distance:0.30, time:0.25, hazard:0.25, traffic:0.10, accessibility:0.10} },
+  { name: "Winter", months: "Dec – Mar", expect: "Snowfall, Auli skiing, Kedarkantha winter trek.", safety: "Heavy snow can block high mountain passes.", weights: {distance:0.20, time:0.20, hazard:0.25, traffic:0.05, accessibility:0.30} }
+];
+
+let PLACES = [];
+let ROADS = [];
+let CURRENT_ROUTE_IDS = [];
+let USER_LOC = null;
+let ACTIVE_MAP = "svg";
+let LEAFLET_MAP = null;
+let LEAFLET_LAYER = null;
+
+// Render Temples
+document.getElementById("temple-grid").innerHTML = TEMPLES.map((t, i) => `
+  <div class="card">
+    <div class="temple-img">
+      <img src="${t.img}" alt="${t.name}" onerror="this.style.display='none'; this.parentElement.innerText='🏔️ ${t.name}';" />
+    </div>
+    <div><span class="badge">${t.god} • ${t.height}</span></div>
+    <h3>${t.name}</h3>
+    <p style="font-size:0.88rem; color:var(--muted);">${t.desc}</p>
+    <div class="facts-box" id="fact-${i}">${t.facts}</div>
+    <div style="display:flex; gap:0.5rem; margin-top:auto;">
+      <button class="btn btn-sm" style="background:#e2e8f0;" onclick="document.getElementById('fact-${i}').classList.toggle('open')">Facts</button>
+      <button class="btn btn-sm btn-primary" onclick="planToTemple('${t.id}')">Plan a Safe Route</button>
+    </div>
+  </div>
+`).join("");
+
+function planToTemple(id) {
+  document.getElementById("sel-to").value = id;
+  document.getElementById("planner").scrollIntoView({ behavior: "smooth" });
+  runRoute();
+}
+
+// Render Treks
+function renderTreks(filter="All") {
+  const list = filter === "All" ? TREKS : TREKS.filter(t => t.level === filter);
+  document.getElementById("trek-grid").innerHTML = list.map(t => `
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3>${t.name}</h3><span class="badge">${t.level}</span>
+      </div>
+      <div style="font-size:0.84rem; color:var(--muted);">Height: ~${t.height.toLocaleString()} m</div>
+      <div class="height-bar-wrap"><div class="height-bar" style="width:${Math.min(100, (t.height/5200)*100)}%"></div></div>
+      <div style="font-size:0.85rem;">⏱️ ${t.time} &nbsp;|&nbsp; 📅 ${t.season} &nbsp;|&nbsp; 📍 Base: ${t.base}</div>
+    </div>
+  `).join("");
+}
+function filterTreks(lvl, btn) {
+  document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  renderTreks(lvl);
+}
+renderTreks();
+
+// Render Seasons
+document.getElementById("season-tabs").innerHTML = SEASONS.map((s, i) => `
+  <button class="season-tab ${i===0?'active':''}" onclick="showSeason(${i}, this)">${s.name} (${s.months})</button>
+`).join("");
+
+function showSeason(idx, btn) {
+  if (btn) {
+    document.querySelectorAll(".season-tab").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+  }
+  const s = SEASONS[idx];
+  document.getElementById("season-panel").innerHTML = `
+    <h3>${s.name} (${s.months})</h3>
+    <p style="margin:0.5rem 0;"><strong>What to expect:</strong> ${s.expect}</p>
+    <p style="margin-bottom:0.8rem; color:#b91c1c;"><strong>Safety note:</strong> ${s.safety}</p>
+    <button class="btn btn-primary btn-sm" onclick='applySeasonWeights(${JSON.stringify(s.weights)})'>Use These in the Planner</button>
+  `;
+}
+function applySeasonWeights(w) {
+  document.getElementById("w-dist").value = w.distance;
+  document.getElementById("w-time").value = w.time;
+  document.getElementById("w-haz").value = w.hazard;
+  document.getElementById("w-traf").value = w.traffic;
+  document.getElementById("w-acc").value = w.accessibility;
+  syncSliders();
+  document.getElementById("planner").scrollIntoView({ behavior: "smooth" });
+}
+showSeason(0);
+
+function syncSliders() {
+  document.getElementById("v-dist").innerText = parseFloat(document.getElementById("w-dist").value).toFixed(2);
+  document.getElementById("v-time").innerText = parseFloat(document.getElementById("w-time").value).toFixed(2);
+  document.getElementById("v-haz").innerText = parseFloat(document.getElementById("w-haz").value).toFixed(2);
+  document.getElementById("v-traf").innerText = parseFloat(document.getElementById("w-traf").value).toFixed(2);
+  document.getElementById("v-acc").innerText = parseFloat(document.getElementById("w-acc").value).toFixed(2);
+}
+
+// API Helper with live Request Log
+async function apiFetch(url, options={}) {
+  const t0 = performance.now();
+  const res = await fetch(url, options);
+  const ms = Math.round(performance.now() - t0);
+  const log = document.getElementById("req-log");
+  const method = (options.method || "GET").toUpperCase();
+  const line = document.createElement("div");
+  line.textContent = `[${new Date().toLocaleTimeString()}] ${method} ${url} -> ${res.status} (${ms} ms)`;
+  log.appendChild(line);
+  log.scrollTop = log.scrollHeight;
+  const data = await res.json();
+  return { ok: res.ok, status: res.status, data };
+}
+
+function getWeights() {
+  return {
+    distance: parseFloat(document.getElementById("w-dist").value),
+    time: parseFloat(document.getElementById("w-time").value),
+    hazard: parseFloat(document.getElementById("w-haz").value),
+    traffic: parseFloat(document.getElementById("w-traf").value),
+    accessibility: parseFloat(document.getElementById("w-acc").value),
+  };
+}
+
+async function loadInitialData() {
+  const [pRes, rRes, sRes, aRes] = await Promise.all([
+    apiFetch("/api/places"),
+    apiFetch("/api/roads"),
+    apiFetch("/api/stats"),
+    apiFetch("/api/alerts")
+  ]);
+  PLACES = pRes.data.places;
+  ROADS = rRes.data.roads;
+
+  const opts = PLACES.map(p => `<option value="${p.id}">${p.name} (${p.type})</option>`).join("");
+  document.getElementById("sel-from").innerHTML = opts;
+  document.getElementById("sel-to").innerHTML = opts;
+  document.getElementById("alert-place").innerHTML = opts;
+  document.getElementById("sel-from").value = "dehradun";
+  document.getElementById("sel-to").value = "yamunotri";
+
+  const pMap = Object.fromEntries(PLACES.map(p => [p.id, p.name]));
+  document.getElementById("sel-road").innerHTML = ROADS.map(r =>
+    `<option value="${r.id}">${pMap[r.u]} ↔ ${pMap[r.v]} (${r.distance} km)</option>`
+  ).join("");
+  loadSelectedRoad();
+
+  updateStatsUI(sRes.data);
+  renderAlerts(aRes.data.alerts);
+  drawMaps();
+}
+
+function updateStatsUI(s) {
+  document.getElementById("st-places").innerText = s.places_count;
+  document.getElementById("st-roads").innerText = s.roads_count;
+  document.getElementById("st-blocked").innerText = s.blocked_roads;
+  document.getElementById("st-len").innerText = s.total_length_km + " km";
+  document.getElementById("weather-status").innerText = s.weather_active ? "Weather overlay: Active (Hazards Adjusted)" : "Weather overlay: Inactive";
+}
+
+function loadSelectedRoad() {
+  const id = document.getElementById("sel-road").value;
+  const r = ROADS.find(x => x.id === id);
+  if (!r) return;
+  document.getElementById("r-haz").value = r.hazard;
+  document.getElementById("rv-haz").innerText = r.hazard.toFixed(2);
+  document.getElementById("r-traf").value = r.traffic;
+  document.getElementById("rv-traf").innerText = r.traffic.toFixed(2);
+}
+
+async function runRoute() {
+  const body = {
+    from: document.getElementById("sel-from").value,
+    to: document.getElementById("sel-to").value,
+    algorithm: document.getElementById("sel-algo").value,
+    weights: getWeights()
+  };
+  const { ok, data } = await apiFetch("/api/route", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(body) });
+  if (!ok) {
+    CURRENT_ROUTE_IDS = [];
+    document.getElementById("result-box").innerHTML = `<span style="color:var(--danger);font-weight:700;">Error:</span> ${data.error}`;
+  } else {
+    CURRENT_ROUTE_IDS = data.path_ids;
+    const names = data.path.map(p => p.name).join(" → ");
+    document.getElementById("result-box").innerHTML = `
+      <div><strong>Route (${data.algorithm.toUpperCase()}):</strong> ${names}</div>
+      <div style="margin-top:0.4rem; font-size:0.9rem;">
+        📏 Distance: <b>${data.total_distance_km} km</b> &nbsp;|&nbsp;
+        ⏱️ Time: <b>${data.total_time_min} min</b> &nbsp;|&nbsp;
+        ⚖️ Cost: <b>${data.total_cost}</b> &nbsp;|&nbsp;
+        🔍 Places Searched: <b>${data.nodes_explored}</b>
+      </div>`;
+  }
+  drawMaps();
+}
+
+async function compareAlgos() {
+  const body = {
+    from: document.getElementById("sel-from").value,
+    to: document.getElementById("sel-to").value,
+    weights: getWeights()
+  };
+  const { ok, data } = await apiFetch("/api/compare", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(body) });
+  if (!ok) {
+    document.getElementById("result-box").innerHTML = `<span style="color:var(--danger);">${data.error}</span>`;
+    return;
+  }
+  CURRENT_ROUTE_IDS = data.astar.path_ids;
+  document.getElementById("result-box").innerHTML = `
+    <div><strong>Dijkstra vs A* Comparison:</strong> ${data.astar.path.map(p=>p.name).join(" → ")}</div>
+    <div style="margin-top:0.4rem; font-size:0.9rem;">
+      Dijkstra: Cost <b>${data.dijkstra.total_cost}</b>, Searched <b>${data.dijkstra.nodes_explored}</b> places &nbsp;|&nbsp;
+      A*: Cost <b>${data.astar.total_cost}</b>, Searched <b>${data.astar.nodes_explored}</b> places
+      (<b>${data.nodes_saved_by_astar}</b> fewer searched by A*)
+    </div>`;
+  drawMaps();
+}
+
+async function findHospitals() {
+  const src = document.getElementById("sel-from").value;
+  const { ok, data } = await apiFetch(`/api/nearest?from=${encodeURIComponent(src)}&limit=2`);
+  if (!ok) return;
+  if (data.hospitals.length > 0) CURRENT_ROUTE_IDS = data.hospitals[0].path_ids;
+  document.getElementById("result-box").innerHTML = `
+    <div><strong>Nearest Hospitals from ${data.from.name}:</strong></div>
+    ${data.hospitals.map((h, i) => `
+      <div style="margin-top:0.35rem; font-size:0.9rem;">
+        ${i+1}. 🏥 <b>${h.hospital.name}</b> — ${h.distance_km} km (${h.time_min} min, ${h.hops} stops, cost ${h.cost})
+      </div>
+    `).join("")}`;
+  drawMaps();
+}
+
+async function updateRoad(blockedVal) {
+  const id = document.getElementById("sel-road").value;
+  const payload = {
+    id,
+    hazard: parseFloat(document.getElementById("r-haz").value),
+    traffic: parseFloat(document.getElementById("r-traf").value)
+  };
+  if (blockedVal !== null) payload.blocked = blockedVal;
+  await apiFetch("/api/roads/update", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(payload) });
+  await refreshStateAndReroute();
+}
+
+async function refreshStateAndReroute() {
+  const [rRes, sRes] = await Promise.all([apiFetch("/api/roads"), apiFetch("/api/stats")]);
+  ROADS = rRes.data.roads;
+  updateStatsUI(sRes.data);
+  if (CURRENT_ROUTE_IDS.length > 0) await runRoute();
+  else drawMaps();
+}
+
+async function resetDemo() {
+  await apiFetch("/api/reset", { method: "POST" });
+  CURRENT_ROUTE_IDS = [];
+  await loadInitialData();
+  document.getElementById("result-box").innerHTML = "<strong>Demo data reset.</strong>";
+}
+
+async function refreshWeather() {
+  document.getElementById("weather-status").innerText = "Fetching live weather from Open-Meteo...";
+  const { ok, data } = await apiFetch("/api/weather/refresh", { method: "POST", headers: {"Content-Type":"application/json"}, body: "{}" });
+  if (!ok) {
+    document.getElementById("weather-status").innerText = "⚠️ " + (data.error || "Weather unavailable");
+    return;
+  }
+  await refreshStateAndReroute();
+}
+
+async function clearWeather() {
+  await apiFetch("/api/weather/clear", { method: "POST" });
+  await refreshStateAndReroute();
+}
+
+function useMyLocation() {
+  if (!navigator.geolocation) {
+    alert("Geolocation is not supported by your browser.");
+    return;
+  }
+  navigator.geolocation.getCurrentPosition(async pos => {
+    const { latitude, longitude } = pos.coords;
+    USER_LOC = { lat: latitude, lon: longitude };
+    const { ok, data } = await apiFetch(`/api/locate?lat=${latitude}&lon=${longitude}`);
+    if (ok) {
+      document.getElementById("sel-from").value = data.nearest_place.id;
+      document.getElementById("result-box").innerHTML = `📍 Nearest place to your location: <b>${data.nearest_place.name}</b> (${data.distance_km} km away). Set as starting point.`;
+      drawMaps();
+    }
+  }, () => alert("Could not get GPS location. Make sure location permission & HTTPS are enabled."));
+}
+
+async function addAlert() {
+  const place_id = document.getElementById("alert-place").value;
+  const message = document.getElementById("alert-msg").value.trim();
+  const severity = parseInt(document.getElementById("alert-sev").value, 10);
+  if (!message) return;
+  const { ok } = await apiFetch("/api/alerts", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({ place_id, message, severity }) });
+  if (ok) {
+    document.getElementById("alert-msg").value = "";
+    const aRes = await apiFetch("/api/alerts");
+    renderAlerts(aRes.data.alerts);
+  }
+}
+
+function renderAlerts(alerts) {
+  document.getElementById("alerts-list").innerHTML = alerts.map(a => `
+    <div class="alert-item">
+      <strong>[Sev ${a.severity}] ${a.place_name}:</strong> ${a.message}
+    </div>
+  `).join("") || "<div style='font-size:0.82rem;color:var(--muted);'>No active alerts.</div>";
+}
+
+// Hazard color helper
+function hazardColor(h) {
+  if (h < 0.35) return "#16a34a";
+  if (h < 0.60) return "#eab308";
+  return "#dc2626";
+}
+
+function switchMap(mode) {
+  ACTIVE_MAP = mode;
+  document.getElementById("svg-map").style.display = mode === "svg" ? "block" : "none";
+  document.getElementById("leaflet-map").style.display = mode === "osm" ? "block" : "none";
+  document.getElementById("btn-svg-view").className = "btn btn-sm " + (mode === "svg" ? "btn-primary" : "");
+  document.getElementById("btn-osm-view").className = "btn btn-sm " + (mode === "osm" ? "btn-primary" : "");
+  drawMaps();
+}
+
+function drawMaps() {
+  drawSVGMap();
+  if (ACTIVE_MAP === "osm") drawLeafletMap();
+}
+
+function drawSVGMap() {
+  const svg = document.getElementById("svg-map");
+  if (!PLACES.length) return;
+  const minLon = 77.95, maxLon = 79.70, minLat = 29.88, maxLat = 31.10;
+  const proj = (lat, lon) => [
+    ((lon - minLon) / (maxLon - minLon)) * 720 + 40,
+    480 - ((lat - minLat) / (maxLat - minLat)) * 440
+  ];
+  const pMap = Object.fromEntries(PLACES.map(p => [p.id, p]));
+  const routePairs = new Set();
+  for (let i = 0; i < CURRENT_ROUTE_IDS.length - 1; i++) {
+    routePairs.add(CURRENT_ROUTE_IDS[i] + "|" + CURRENT_ROUTE_IDS[i+1]);
+    routePairs.add(CURRENT_ROUTE_IDS[i+1] + "|" + CURRENT_ROUTE_IDS[i]);
+  }
+
+  let htmlStr = "";
+  for (const r of ROADS) {
+    const u = pMap[r.u], v = pMap[r.v];
+    if (!u || !v) continue;
+    const [x1, y1] = proj(u.lat, u.lon);
+    const [x2, y2] = proj(v.lat, v.lon);
+    const inRoute = routePairs.has(r.u + "|" + r.v);
+    const stroke = r.blocked ? "#0f172a" : (inRoute ? "#2563eb" : hazardColor(r.effective_hazard));
+    const sw = inRoute ? 5 : (r.blocked ? 3 : 2.5);
+    const dash = r.road_type === "trek" ? 'stroke-dasharray="5,4"' : "";
+    htmlStr += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${stroke}" stroke-width="${sw}" ${dash} style="cursor:pointer;" onclick="selectRoadFromMap('${r.id}')" />`;
+    if (r.blocked) {
+      const mx = (x1+x2)/2, my = (y1+y2)/2;
+      htmlStr += `<text x="${mx}" y="${my+5}" text-anchor="middle" fill="#dc2626" font-size="14" font-weight="bold">✖</text>`;
+    }
+  }
+
+  const colors = { city: "#1e3a8a", town: "#0284c7", village: "#64748b", pilgrimage: "#d97706", hospital: "#dc2626" };
+  for (const p of PLACES) {
+    const [x, y] = proj(p.lat, p.lon);
+    htmlStr += `<circle cx="${x}" cy="${y}" r="${p.type==='hospital'?5:6.5}" fill="${colors[p.type]||'#333'}" stroke="#fff" stroke-width="1.5" style="cursor:pointer;" onclick="selectPlaceFromMap('${p.id}')"><title>${p.name} (${p.type})</title></circle>`;
+    if (p.type !== "hospital") {
+      htmlStr += `<text x="${x+8}" y="${y+3}" font-size="10.5" fill="#0f172a" font-weight="600">${p.name}</text>`;
+    }
+  }
+  svg.innerHTML = htmlStr;
+}
+
+function selectRoadFromMap(id) {
+  document.getElementById("sel-road").value = id;
+  loadSelectedRoad();
+}
+function selectPlaceFromMap(id) {
+  document.getElementById("sel-to").value = id;
+}
+
+function drawLeafletMap() {
+  if (!LEAFLET_MAP) {
+    LEAFLET_MAP = L.map("leaflet-map").setView([30.45, 78.75], 8);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "&copy; OpenStreetMap contributors"
+    }).addTo(LEAFLET_MAP);
+    LEAFLET_LAYER = L.layerGroup().addTo(LEAFLET_MAP);
+  }
+  setTimeout(() => LEAFLET_MAP.invalidateSize(), 100);
+  LEAFLET_LAYER.clearLayers();
+
+  const pMap = Object.fromEntries(PLACES.map(p => [p.id, p]));
+  const routePairs = new Set();
+  for (let i = 0; i < CURRENT_ROUTE_IDS.length - 1; i++) {
+    routePairs.add(CURRENT_ROUTE_IDS[i] + "|" + CURRENT_ROUTE_IDS[i+1]);
+    routePairs.add(CURRENT_ROUTE_IDS[i+1] + "|" + CURRENT_ROUTE_IDS[i]);
+  }
+
+  for (const r of ROADS) {
+    const u = pMap[r.u], v = pMap[r.v];
+    if (!u || !v) continue;
+    const inRoute = routePairs.has(r.u + "|" + r.v);
+    const color = r.blocked ? "#0f172a" : (inRoute ? "#2563eb" : hazardColor(r.effective_hazard));
+    L.polyline([[u.lat, u.lon], [v.lat, v.lon]], {
+      color, weight: inRoute ? 5 : 3, dashArray: r.road_type === "trek" ? "6,6" : null
+    }).on("click", () => selectRoadFromMap(r.id)).addTo(LEAFLET_LAYER);
+  }
+
+  for (const p of PLACES) {
+    L.circleMarker([p.lat, p.lon], { radius: 6, color: "#fff", weight: 1.5, fillColor: p.type==="hospital"?"#dc2626":"#d97706", fillOpacity: 0.95 })
+      .bindPopup(`<b>${p.name}</b> (${p.type})<br>Elevation: ${p.elevation} m`)
+      .addTo(LEAFLET_LAYER);
+  }
+  if (USER_LOC) {
+    L.marker([USER_LOC.lat, USER_LOC.lon]).bindPopup("<b>You are here</b>").addTo(LEAFLET_LAYER);
+  }
+}
+
+loadInitialData();
+</script>
+</body>
+</html>
